@@ -33,6 +33,11 @@ ASOS_STATIONS = [
 ]
 
 
+# DB 조회가 실패했을 때만 쓰는 대체값. 평소엔 _get_relevant_station_names()가
+# 실제 CCTV 위치 기준으로 계산한 지점들을 사용한다.
+GYEONGGI_STATION_NAMES = {"서울", "인천", "수원", "파주", "양평", "이천"}
+
+
 ASOS_COLUMNS = [
     "TM", "STN", "WD", "WS", "GST_WD", "GST_WS", "GST_TM",
     "PA", "PS", "PT", "PR", "TA", "TD", "HM", "PV",
@@ -44,19 +49,29 @@ ASOS_COLUMNS = [
 ]
 
 
+_MISSING_VALUES = (-9, -99, -999, -9999)
+
+
 def _to_float(value):
     if value is None:
         return None
 
     value = str(value).strip()
 
-    if value in ("", "-9", "-99", "-999", "-9999", "None", "null"):
+    if value in ("", "None", "null"):
         return None
 
     try:
-        return float(value)
+        parsed = float(value)
     except Exception:
         return None
+
+    # 기상청 결측치 표기가 "-9"뿐 아니라 "-9.0"처럼 소수점이 붙어 오기도 해서
+    # 문자열 비교 대신 숫자로 변환한 뒤 비교한다.
+    if parsed in _MISSING_VALUES:
+        return None
+
+    return parsed
 
 
 def _distance_km(lat1, lon1, lat2, lon2):
@@ -117,9 +132,9 @@ def _parse_asos_text(raw_text: str):
     return rows
 
 
-def get_latest_asos_observation(latitude=None, longitude=None):
+def _fetch_asos_observation(station: dict) -> dict:
     """
-    CCTV 좌표 기준 가장 가까운 ASOS 지점의 최근 관측값 조회.
+    특정 ASOS 지점(station dict, {"stn", "name", "lat", "lon"})의 최근 관측값 조회.
     반환값:
     {
       temperature,
@@ -129,12 +144,6 @@ def get_latest_asos_observation(latitude=None, longitude=None):
       raw
     }
     """
-    if not KMA_API_KEY:
-        print("[KMA] WEATHER_API_KEY 없음 → 관측값 저장 생략")
-        return {}
-
-    station = find_nearest_asos_station(latitude, longitude)
-
     # ASOS 시간자료라 최근 몇 시간 범위로 조회
     now = datetime.utcnow() + timedelta(hours=9)  # KST
     tm2 = now.strftime("%Y%m%d%H%M")
@@ -189,3 +198,75 @@ def get_latest_asos_observation(latitude=None, longitude=None):
             "station": station,
             "error": str(e),
         }
+
+
+def get_latest_asos_observation(latitude=None, longitude=None):
+    """
+    CCTV 좌표 기준 가장 가까운 ASOS 지점의 최근 관측값 조회.
+    """
+    if not KMA_API_KEY:
+        print("[KMA] WEATHER_API_KEY 없음 → 관측값 저장 생략")
+        return {}
+
+    station = find_nearest_asos_station(latitude, longitude)
+    return _fetch_asos_observation(station)
+
+
+def _get_relevant_station_names() -> set:
+    """
+    도시 이름을 손으로 나열하는 대신, 실제 등록된 CCTV들의 위경도 기준으로
+    가장 가까운 관측소를 계산해서 지금 필요한 지점만 추린다.
+    CCTV 위치가 바뀌어도 코드를 손댈 필요가 없다.
+    """
+    from app.models.cctv import CctvSource
+
+    rows = (
+        CctvSource.query
+        .filter_by(active=True)
+        .with_entities(CctvSource.latitude, CctvSource.longitude)
+        .all()
+    )
+
+    names = {
+        find_nearest_asos_station(lat, lon)["name"]
+        for lat, lon in rows
+        if lat is not None and lon is not None
+    }
+
+    return names or GYEONGGI_STATION_NAMES
+
+
+def get_gyeonggi_precipitation_alerts() -> list:
+    """
+    실제 CCTV가 있는 위치와 가장 가까운 ASOS 지점들의 최근 강수량을 조회해서
+    실제로 비가 오고 있는 지점만 반환. CCTV가 경기권에만 있어서
+    감시 게이트 판단을 전국 특보 대신 이 지점들로 한정한다.
+    반환값: [{"station": "파주", "precipitation": 3.5, "observed_at": "202607021400"}, ...]
+    """
+    if not KMA_API_KEY:
+        print("[KMA] WEATHER_API_KEY 없음 → 경기권 강수 조회 생략")
+        return []
+
+    try:
+        relevant_names = _get_relevant_station_names()
+    except Exception as e:
+        print(f"[KMA] CCTV 위치 기반 관측소 조회 실패, 기본 지점으로 대체: {e}")
+        relevant_names = GYEONGGI_STATION_NAMES
+
+    rainy_stations = []
+
+    for station in ASOS_STATIONS:
+        if station["name"] not in relevant_names:
+            continue
+
+        obs = _fetch_asos_observation(station)
+        precipitation = obs.get("precipitation")
+
+        if precipitation is not None and precipitation > 0:
+            rainy_stations.append({
+                "station": station["name"],
+                "precipitation": precipitation,
+                "observed_at": obs.get("observed_at"),
+            })
+
+    return rainy_stations

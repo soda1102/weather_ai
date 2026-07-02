@@ -101,7 +101,7 @@ def _get_trusted_hosts() -> set:
 _resolved_host_cache: dict = {}
 RESOLVED_HOST_TTL = 300
 
-def _remember_resolved_host(url: str):
+def remember_resolved_host(url: str):
     netloc = urlsplit(url).netloc
     if netloc:
         _resolved_host_cache[netloc] = time.time() + RESOLVED_HOST_TTL
@@ -132,7 +132,20 @@ def get_fresh_stream_url(cctv_id: str, params: dict) -> str:
         _url_cache[item["cctvid"]] = (item["cctvurl"], now)
     return _url_cache.get(cctv_id, (None, None))[0]
 
+_list_cache: dict = {}
+LIST_CACHE_TTL = 60
+
 def get_cctv_list(params: dict, limit: int = 20) -> dict:
+    cache_key = (
+        params["type"], params["cctvType"],
+        params["minX"], params["maxX"], params["minY"], params["maxY"],
+        params.get("getType", "json"), limit,
+    )
+    now = time.time()
+    cached = _list_cache.get(cache_key)
+    if cached and now - cached[1] < LIST_CACHE_TTL:
+        return cached[0]
+
     api_key = current_app.config.get("ITS_API_KEY") or os.getenv("ITS_API_KEY")
     base_url = "https://openapi.its.go.kr:9443/cctvInfo"
 
@@ -165,14 +178,19 @@ def get_cctv_list(params: dict, limit: int = 20) -> dict:
         if isinstance(items, list) and items:
             _save_to_db(items)
             data["response"]["data"] = items[:limit]
+            _list_cache[cache_key] = (data, now)
             return data
 
         current_app.logger.warning("ITS API datacount=0, DB 폴백")
-        return _load_from_db(limit)
+        fallback = _load_from_db(limit)
+        _list_cache[cache_key] = (fallback, now)
+        return fallback
 
     except Exception as e:
         current_app.logger.warning(f"ITS API 실패, DB 폴백: {e}")
-        return _load_from_db(limit)
+        fallback = _load_from_db(limit)
+        _list_cache[cache_key] = (fallback, now)
+        return fallback
         
 def rewrite_m3u8(text: str, base_url: str) -> str:
     lines = []
@@ -185,7 +203,7 @@ def rewrite_m3u8(text: str, base_url: str) -> str:
             lines.append(line)
             continue
         full_url = urljoin(base_url, stripped)
-        _remember_resolved_host(full_url)
+        remember_resolved_host(full_url)
         proxy_url = f"/api/cctv-ts?url={requests.utils.quote(full_url, safe='')}"
         lines.append(proxy_url)
     return "\n".join(lines)

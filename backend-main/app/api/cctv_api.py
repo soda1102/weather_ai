@@ -6,6 +6,7 @@ from ..services.cctv_service import (
     fetch_segment,
     rewrite_segment_m3u8,
     is_trusted_stream_url,
+    remember_resolved_host,
 )
 from ..services.ai_service import (
     detect_image,
@@ -126,6 +127,10 @@ def ts_proxy():
     try:
         # CCTV 원본 서버에서 영상 조각 또는 m3u8 파일을 가져와.
         content_type, is_m3u8, res = fetch_segment(url)
+
+        # 이 호스트에서 정상적으로 가져왔으니 신뢰 호스트 캐시 만료 시각을 갱신해서,
+        # 장시간 재생 중에 RESOLVED_HOST_TTL(5분)이 지나 403이 나는 걸 막는다.
+        remember_resolved_host(url)
 
         # 가져온 게 m3u8이면 안에 있는 영상 조각 주소를 다시 프록시 주소로 바꿔줘.
         if is_m3u8:
