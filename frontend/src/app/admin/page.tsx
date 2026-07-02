@@ -2,26 +2,10 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { usePathname } from 'next/navigation'
 import styles from './page.module.css'
-import { useNotification } from '@/contexts/NotificationContext'
+import AdminSidebar from '@/components/layout/AdminSidebar'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? ''
-
-const sideMenus = [
-  { label: '대시보드',  href: '/admin',                icon: '📊' },
-  { label: 'AI 관제센터',  href: '/admin/monitor',         icon: '📡' },
-  { label: 'CCTV 모니터링',  href: '/admin/cctv',            icon: '📷' },
-  { label: '알림이력',  href: '/admin/notifications',   icon: '🔔' },
-  { label: '사용자관리', href: '/admin/users',           icon: '👥' },
-]
-
-const boardMenus = [
-  { label: '건의게시판', href: '/board/suggest', icon: '💬' },
-  { label: '정보게시판', href: '/board/info',    icon: '📋' },
-  { label: '버그게시판', href: '/board/bug', icon: '🐛' },  // 추가
-]
-
 
 const WEATHER_LABEL: Record<string, string> = {
   clear: '맑음', fog: '안개', heavy_rain: '폭우', heavy_snow: '폭설',
@@ -86,10 +70,7 @@ type UrgentNotif = {
 
 export default function ControlPage() {
   useEffect(() => { document.title = 'Weather AI - 대시보드' }, [])
-  const pathname  = usePathname()
   const router    = useRouter()
-  const { unreadCount } = useNotification()
-  const [boardOpen, setBoardOpen]   = useState(false)
   const [summary, setSummary]       = useState<Summary | null>(null)
   const [memberCount, setMemberCount] = useState<number | null>(null)
   const [weeklyData, setWeeklyData] = useState<{ day: string; count: number }[]>([])
@@ -137,7 +118,7 @@ export default function ControlPage() {
   if (loading) {
     return (
       <div className={styles.layout}>
-        <aside className={styles.sidebar} />
+        <AdminSidebar />
         <main className={styles.main}>
           <p style={{ padding: '40px', color: 'var(--text-muted)' }}>불러오는 중...</p>
         </main>
@@ -147,47 +128,7 @@ export default function ControlPage() {
 
   return (
     <div className={styles.layout}>
-      <aside className={styles.sidebar}>
-        <div className={styles.sideLogoWrap}>
-          <Link href="/main" className={styles.logoLink}>
-            <img src="/logo.png" alt="WeatherAI 로고" height={36} />
-          </Link>
-        </div>
-
-        <nav className={styles.sideNav}>
-          {sideMenus.map(m => (
-            <Link
-              key={m.href}
-              href={m.href}
-              className={`${styles.sideItem} ${pathname === m.href ? styles.sideActive : ''}`}
-            >
-              <span className={styles.sideIcon}>{m.icon}</span>
-              {m.label}
-              {m.href === '/admin/notifications' && unreadCount > 0 && (
-                <span className={styles.notiBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
-              )}
-            </Link>
-          ))}
-
-          <button
-            className={`${styles.sideItem} ${styles.sideDropBtn}`}
-            onClick={() => setBoardOpen(!boardOpen)}
-          >
-            <span className={styles.sideIcon}>📝</span>
-            게시글 관리
-            <span className={`${styles.arrow} ${boardOpen ? styles.arrowOpen : ''}`}>▾</span>
-          </button>
-          {boardOpen && (
-            <div className={styles.subMenu}>
-              {boardMenus.map(m => (
-                <Link key={m.href} href={m.href} className={styles.subItem}>
-                  {m.icon} {m.label}
-                </Link>
-              ))}
-            </div>
-          )}
-        </nav>
-      </aside>
+      <AdminSidebar />
 
       <main className={styles.main}>
         <div className={styles.topBar}>

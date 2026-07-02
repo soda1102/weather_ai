@@ -1,24 +1,9 @@
 'use client'
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import styles from '../suggest/page.module.css'
-import { useNotification } from '@/contexts/NotificationContext'
+import AdminSidebar from '@/components/layout/AdminSidebar'
 
 const API = process.env.NEXT_PUBLIC_API_URL
-
-const sideMenus = [
-  { label: '대시보드',     href: '/admin',               icon: '📊' },
-  { label: 'AI 관제센터',  href: '/admin/monitor',        icon: '📡' },
-  { label: 'CCTV 모니터링', href: '/admin/cctv',           icon: '📷' },
-  { label: '알림이력',     href: '/admin/notifications',  icon: '🔔' },
-  { label: '사용자관리',   href: '/admin/users',           icon: '👥' },
-]
-const boardMenus = [
-  { label: '건의게시판', href: '/board/suggest', icon: '💬' },
-  { label: '정보게시판', href: '/board/info', icon: '📋' },
-  { label: '버그게시판', href: '/board/bug', icon: '🐛' },
-]
 
 type BugStatus = 'pending' | 'in_progress' | 'done'
 
@@ -55,9 +40,6 @@ const previewContent = (content: string) => {
 
 export default function BugBoardPage() {
   useEffect(() => { document.title = 'Weather AI - 버그게시판' }, [])
-  const pathname = usePathname()
-  const { unreadCount } = useNotification()
-  const [boardOpen, setBoardOpen] = useState(true)
   const [posts, setPosts] = useState<Post[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<BugStatus | 'all'>('all')
@@ -111,36 +93,7 @@ export default function BugBoardPage() {
 
   return (
     <div className={styles.layout}>
-      <aside className={styles.sidebar}>
-        <div className={styles.sideLogoWrap}>
-          <Link href="/"><img src="/logo.png" alt="로고" height={36} /></Link>
-        </div>
-        <nav className={styles.sideNav}>
-          {sideMenus.map((m) => (
-            <Link key={m.href} href={m.href}
-              className={`${styles.sideItem} ${pathname === m.href ? styles.sideActive : ''}`}>
-              <span className={styles.sideIcon}>{m.icon}</span>{m.label}
-              {m.href === '/admin/notifications' && unreadCount > 0 && (
-                <span className={styles.notiBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
-              )}
-            </Link>
-          ))}
-          <button className={`${styles.sideItem} ${styles.sideDropBtn}`} onClick={() => setBoardOpen(!boardOpen)}>
-            <span className={styles.sideIcon}>📝</span>게시글 관리
-            <span className={`${styles.arrow} ${boardOpen ? styles.arrowOpen : ''}`}>▾</span>
-          </button>
-          {boardOpen && (
-            <div className={styles.subMenu}>
-              {boardMenus.map((m) => (
-                <Link key={m.href} href={m.href}
-                  className={`${styles.subItem} ${pathname === m.href ? styles.subActive : ''}`}>
-                  {m.icon} {m.label}
-                </Link>
-              ))}
-            </div>
-          )}
-        </nav>
-      </aside>
+      <AdminSidebar />
 
       <main className={styles.main}>
         <div className={styles.topBar}>
