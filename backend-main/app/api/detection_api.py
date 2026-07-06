@@ -5,7 +5,6 @@
 # f-021 탐지 조회 결과 api 주소 담당 
 from flask import Blueprint, request, jsonify
 from flask import current_app
-from app.services.hybrid_alert_service import run_hybrid_detection_flow
 from app.services.ai_detection_save_service import save_ai_detection_result
 from app.services.ai_service import analyze_video
 from app import db
@@ -106,31 +105,9 @@ def analyze_detection():
         from app.services.weather_log_service import create_weather_log_from_alerts
         from app.services.alert_save_service import save_alert_to_db
 
-        # 1단계: 더미 날씨로 Gemma Gate 판단
-        dangerous, alerts = is_dangerous()
-
-        if not dangerous:
-            return jsonify({
-                "success": False,
-                "message": "현재 악천후 없음, 탐지 중단",
-            }), 200
-
-        weather_summary = f"{alerts[0]['wrn_name']} {alerts[0]['level']} 발령"
-        gate_result = judge_weather_gate(weather_summary)
-        monitoring_required = gate_result.get("monitoring_required", False)
-
-        if isinstance(monitoring_required, str):
-            monitoring_required = monitoring_required.lower() == "true"
-
-        if not monitoring_required:
-            return jsonify({
-                "success": False,
-                "message": "Gemma Gate: 모니터링 불필요 판단",
-                "gate_result": gate_result,
-            }), 200
-
-        # 2단계: 영상 파일 받아서 FastAPI로 전달
-        
+        # 1단계: 영상 파일 받아서 FastAPI로 전달
+        # 관리자가 수동으로 업로드해 분석을 요청하는 경로이므로,
+        # 실시간 기상특보(라이브 CCTV 게이트)와 무관하게 항상 분석을 진행한다.
         if "file" not in request.files:
             return jsonify({
                 "success": False,
@@ -145,6 +122,38 @@ def analyze_detection():
             file_storage=file,
             original_filename=file.filename,
         )
+
+        # 2단계: 실제 기상특보가 있으면 그 정보를, 없으면
+        # 업로드 영상에서 AI가 분류한 날씨로 대체해서 Gemma Gate 판단(참고용)
+        dangerous, alerts = is_dangerous()
+
+        if not (dangerous and alerts):
+            AI_WEATHER_TO_WRN = {
+                "heavy_rain": ("R", "호우"),
+                "heavy_snow": ("S", "대설"),
+                "fog": ("F", "안개"),
+            }
+            wrn_code, wrn_name = AI_WEATHER_TO_WRN.get(
+                ai_result.get("weather"), ("R", "호우")
+            )
+            alerts = [{
+                "wrn_code": wrn_code,
+                "wrn_name": wrn_name,
+                "level": "주의보",
+                "reg_id": None,
+                "tm_fc": None,
+            }]
+
+        weather_summary = f"{alerts[0]['wrn_name']} {alerts[0]['level']} 발령"
+        try:
+            gate_result = judge_weather_gate(weather_summary)
+        except Exception as e:
+            print(f"[Gemma Gate 오류] 기본값 사용: {e}")
+            gate_result = {
+                "monitoring_required": True,
+                "risk_level": "CAUTION",
+                "reason": "Gemma Gate 판단 실패로 기본값 사용",
+            }
 
         # 3단계: weather_log DB 저장
         weather_type = _to_weather_type(alerts[0]["wrn_code"])
@@ -193,10 +202,14 @@ def analyze_detection():
             ),
         }
 
-        final_alert = generate_final_alert(
-            weather_data=weather_data,
-            detection_result=detection_result,
-        )
+        try:
+            final_alert = generate_final_alert(
+                weather_data=weather_data,
+                detection_result=detection_result,
+            )
+        except Exception as e:
+            print(f"[Gemma 오류] 기본 알림 문구 사용: {e}")
+            final_alert = {}
 
         risk_level = risk_result.get("risk_level") or final_alert.get("risk_level", "CAUTION")
         final_alert["risk_level"] = risk_level

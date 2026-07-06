@@ -80,27 +80,6 @@ def _normalize_final_alert_result(result: dict) -> dict:
 
     return result
 
-def generate_alert_message(weather_data: str) -> str:
-    """
-    기존 함수.
-    운전자용 짧은 알림이나 단순 테스트용으로 사용.
-    지금 콘솔 테스트 성공한 함수라 일단 유지.
-    """
-    messages = [
-        {
-            "role": "user",
-            "content": (
-                "You are a weather expert. "
-                "Analyze this Korean weather alert data and generate "
-                "a short Korean warning message under 50 characters:\n"
-                f"{weather_data}"
-            )
-        }
-    ]
-
-    return _call_gemma(messages, max_tokens=300, temperature=0.2)
-
-
 def judge_weather_gate(weather_data: str) -> dict:
     """
     1단계: LLM Gate.

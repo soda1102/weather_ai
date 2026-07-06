@@ -19,17 +19,6 @@ def kst_now():
     # DB 컬럼이 timezone 없는 DateTime이라서 timezone 정보는 제거해.
     return datetime.now(KST).replace(tzinfo=None)
 
-def _get_bbox_values(obj: dict):
-    bbox = obj.get("bbox")
-
-    if not bbox or len(bbox) < 4:
-        return None, None, None, None
-
-    x1, y1, x2, y2 = bbox
-
-    return x1, y1, x2 - x1, y2 - y1
-
-
 def _build_detection_object_payloads(event_id, yolo_result):
     payloads = []
 

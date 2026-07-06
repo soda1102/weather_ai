@@ -528,6 +528,7 @@ export default function AiPage() {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include",
           body: JSON.stringify({
             ai_result: aiData,
             cctv_source_id: null,
@@ -540,6 +541,12 @@ export default function AiPage() {
         });
 
         const result = await res.json();
+
+        if (!res.ok) {
+          console.error("탐지 이벤트 저장 실패:", res.status, result);
+          return;
+        }
+
         console.log("[DB 저장 결과]", result);
       } catch (e) {
         console.error("탐지 이벤트 저장 실패:", e);

@@ -129,14 +129,3 @@ def check_and_generate_alerts() -> list:
         print(f"[날씨 알람] {message}")
 
     return results
-
-
-def check_and_send_alerts(socketio=None) -> list:
-    results = check_and_generate_alerts()
-
-    if socketio:
-        from ..socket_events import send_danger_alert
-        for event_data in results:
-            send_danger_alert(event_data)
-
-    return results

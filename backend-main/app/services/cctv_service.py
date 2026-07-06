@@ -3,30 +3,14 @@ import time
 import requests
 from flask import current_app
 from urllib.parse import urljoin, urlsplit
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from app import db
 from app.models.cctv import CctvSource
-
-_url_cache: dict = {}
-CACHE_TTL = 60
 
 CCTV_HEADERS = {
     "User-Agent": "Mozilla/5.0",
     "Accept": "*/*",
     "Connection": "keep-alive",
 }
-
-def _make_session() -> requests.Session:
-    session = requests.Session()
-    retry = Retry(
-        total=3,
-        backoff_factor=1,
-        status_forcelist=[500, 502, 503, 504],
-        allowed_methods=["GET"],
-    )
-    session.mount("https://", HTTPAdapter(max_retries=retry))
-    return session
 
 def _save_to_db(items: list):
     try:
@@ -120,17 +104,6 @@ def is_trusted_stream_url(url: str) -> bool:
     expiry = _resolved_host_cache.get(netloc)
     return bool(expiry and time.time() < expiry)
 
-
-def get_fresh_stream_url(cctv_id: str, params: dict) -> str:
-    now = time.time()
-    if cctv_id in _url_cache:
-        url, ts = _url_cache[cctv_id]
-        if now - ts < CACHE_TTL:
-            return url
-    data = get_cctv_list(params, limit=100)
-    for item in data.get("response", {}).get("data", []):
-        _url_cache[item["cctvid"]] = (item["cctvurl"], now)
-    return _url_cache.get(cctv_id, (None, None))[0]
 
 def get_cctv_list(params: dict, limit: int = 20) -> dict:
     api_key = current_app.config.get("ITS_API_KEY") or os.getenv("ITS_API_KEY")

@@ -22,6 +22,16 @@ DANGEROUS_WRN = {
     "T": "태풍",
 }
 
+# 경기도 및 하위 행정구역 특보구역코드 (REG_UP=L1010000 기준, wrn_reg API로 확인)
+GYEONGGI_REG_IDS = {
+    "L1010000", "L1010200", "L1010300", "L1010400", "L1010500", "L1010600", "L1010700",
+    "L1011100", "L1011200", "L1011300", "L1011400", "L1011500", "L1011600", "L1011700",
+    "L1011900", "L1012000", "L1012100", "L1012200", "L1012300", "L1012400", "L1012500",
+    "L1012600", "L1012700", "L1012800", "L1013000", "L1013100", "L1013200", "L1013400",
+    "L1013700", "L1013710", "L1013720", "L1013730", "L1013800", "L1013810", "L1013820",
+    "L1013830", "L1013900", "L1013910", "L1013920", "L1014400", "L1014410", "L1014420",
+}
+
 DUMMY_SCENARIOS = {
     "RAIN": (True, [{
         "wrn_code": "R",
@@ -68,12 +78,13 @@ def parse_alerts(raw_text: str) -> list:
             continue
         wrn_code = parts[5]
         lvl = parts[6]
-        if wrn_code in DANGEROUS_WRN and lvl in ["2", "3"]:
+        reg_id = parts[4]
+        if wrn_code in DANGEROUS_WRN and lvl in ["2", "3"] and reg_id in GYEONGGI_REG_IDS:
             alerts.append({
                 "wrn_code": wrn_code,
                 "wrn_name": DANGEROUS_WRN[wrn_code],
                 "level": "경보" if lvl == "3" else "주의보",
-                "reg_id": parts[4],
+                "reg_id": reg_id,
                 "tm_fc": parts[0],
             })
     return alerts

@@ -479,7 +479,7 @@ def save_ai_detection_result(data: dict) -> dict:
             clip_url = _save_hls_clip(stream_url, save_result["event_id"])
             if clip_url:
                 from app.models.event_clip import EventClip
-                from app.extensions import db
+                from app import db
                 try:
                     clip = EventClip(event_id=save_result["event_id"], clip_url=clip_url)
                     db.session.add(clip)

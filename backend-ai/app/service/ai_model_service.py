@@ -203,6 +203,10 @@ class AIModelService:
         class_name = CLASS_NAMES[class_idx]
         weather_confidence = float(pred_weather[0][class_idx])
 
+        # 현재 계절상 눈이 올 수 없으므로, 오탐인 heavy_snow는 heavy_rain으로 대체 표시.
+        if class_name == 'heavy_snow':
+            class_name = 'heavy_rain'
+
         result = {
             'weather': class_name,
             'confidence': round(weather_confidence * 100, 1),
