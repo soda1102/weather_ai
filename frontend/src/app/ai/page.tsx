@@ -270,11 +270,16 @@ function HlsPlayer({
         }
         ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
 
+        // ✅ 분석 결과(박스)가 캡처한 프레임과 어긋나지 않도록,
+        // 분석하는 동안만 영상을 잠깐 멈춰둔다.
+        video.pause();
+
         captureCanvas.toBlob(
           async (blob) => {
             // ✅ abort됐거나 blob 없으면 즉시 종료
             if (!blob || abortController.signal.aborted) {
               isAnalyzingRef.current = false;
+              video.play().catch(() => {});
               return;
             }
 
@@ -301,6 +306,7 @@ function HlsPlayer({
               const octx = overlay.getContext("2d");
               if (!octx) {
                 isAnalyzingRef.current = false;
+                video.play().catch(() => {});
                 return;
               }
               octx.clearRect(0, 0, overlay.width, overlay.height);
@@ -364,6 +370,7 @@ function HlsPlayer({
               }
             } finally {
               isAnalyzingRef.current = false;
+              video.play().catch(() => {});
             }
           },
           "image/jpeg",
@@ -372,6 +379,7 @@ function HlsPlayer({
       } catch (e) {
         console.error("프레임 캡처 실패:", e);
         isAnalyzingRef.current = false;
+        video.play().catch(() => {});
       }
     };
 

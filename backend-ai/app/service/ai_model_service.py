@@ -253,6 +253,67 @@ class AIModelService:
 
         return yolo_boxes
 
+    def save_hls_clip_with_boxes(self, stream_url: str, duration_sec: int = 3) -> str | None:
+        """HLS 스트림에서 duration_sec초 구간을 받아 프레임마다 YOLO 탐지 후 바운딩박스를 그려서 저장."""
+        clips_dir = os.path.join(os.path.dirname(__file__), '..', '..', 'static', 'clips')
+        os.makedirs(clips_dir, exist_ok=True)
+        now_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        raw_path = os.path.join(clips_dir, f"_raw_{now_str}.mp4")
+        boxed_path = os.path.join(clips_dir, f"_boxed_{now_str}.mp4")
+        clip_path = os.path.join(clips_dir, f"clip_{now_str}.mp4")
+
+        try:
+            # 1) 원본 스트림 구간만 빠르게 잘라내기 (재인코딩 없음)
+            result = subprocess.run(
+                ["ffmpeg", "-y", "-i", stream_url, "-t", str(duration_sec), "-c", "copy", raw_path],
+                timeout=15, capture_output=True,
+            )
+            if result.returncode != 0 or not os.path.exists(raw_path):
+                print(f"[CLIP] 원본 클립 저장 실패: {result.stderr.decode()[:200]}")
+                return None
+
+            # 2) 프레임마다 YOLO 탐지 + 박스 그리기
+            cap = cv2.VideoCapture(raw_path)
+            fps = cap.get(cv2.CAP_PROP_FPS) or 15.0
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            writer = cv2.VideoWriter(boxed_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (width, height))
+
+            frame_count = 0
+            while True:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                keras_result = self._predict_weather(frame)
+                self._run_yolo(frame, keras_result)
+                writer.write(frame)
+                frame_count += 1
+            cap.release()
+            writer.release()
+
+            if frame_count == 0:
+                print("[CLIP] 클립에서 프레임을 읽지 못함")
+                return None
+
+            # 3) 웹 재생 호환 코덱(h264)으로 재인코딩
+            result2 = subprocess.run(
+                ["ffmpeg", "-y", "-i", boxed_path, "-vcodec", "libx264", "-acodec", "aac", clip_path],
+                timeout=30, capture_output=True,
+            )
+            if result2.returncode != 0 or not os.path.exists(clip_path):
+                print(f"[CLIP] 재인코딩 실패: {result2.stderr.decode()[:200]}")
+                return None
+
+            print(f"[CLIP] 바운딩박스 클립 저장 완료: clip_{now_str}.mp4 ({frame_count}프레임)")
+            return f"static/clips/clip_{now_str}.mp4"
+        except Exception as e:
+            print(f"[CLIP] 오류: {e}")
+            return None
+        finally:
+            for p in (raw_path, boxed_path):
+                if os.path.exists(p):
+                    os.remove(p)
+
     def _save_clip(self, video_path: str, trigger_frame: int, fps: float, duration_sec: int = 3) -> str | None:
         try:
             clips_dir = os.path.join(STATIC_DIR, 'clips')
