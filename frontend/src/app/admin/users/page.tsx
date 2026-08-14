@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import styles from './page.module.css'
 import { useNotification } from '@/contexts/NotificationContext'
 import { useModalKeyboard } from '@/hooks/useModalKeyboard'
+import { apiFetch } from '@/lib/demoFetch'
 
 const sideMenus = [
   { label: '대시보드',  href: '/admin',                icon: '📊' },
@@ -54,7 +55,7 @@ export default function UsersPage() {
       setError(null)
       const query = new URLSearchParams({ per_page: '100' })
       if (keyword) query.append('keyword', keyword)
-      const res = await fetch(`${API_URL}/api/admin/members?${query}`, {
+      const res = await apiFetch(`${API_URL}/api/admin/members?${query}`, {
         credentials: 'include',
       })
       const json = await res.json()
@@ -90,7 +91,7 @@ export default function UsersPage() {
 
   try {
     // 백엔드에 active 값을 저장해달라고 요청해.
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/members/${id}/active`, {
+    const res = await apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/members/${id}/active`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',

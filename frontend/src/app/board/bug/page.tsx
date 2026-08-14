@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import styles from '../suggest/page.module.css'
 import { useNotification } from '@/contexts/NotificationContext'
+import { apiFetch } from '@/lib/demoFetch'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -64,7 +65,7 @@ export default function BugBoardPage() {
 
   const fetchPosts = async () => {
     try {
-      const res = await fetch(`${API}/api/board/admin/posts?board_type=BUG&per_page=200`, {
+      const res = await apiFetch(`${API}/api/board/admin/posts?board_type=BUG&per_page=200`, {
         credentials: 'include',
       })
       const data = await res.json()
@@ -81,7 +82,7 @@ export default function BugBoardPage() {
     )
 
   const handleToggleActive = async (id: number) => {
-    const res = await fetch(`${API}/api/board/admin/posts/${id}/toggle-active`, {
+    const res = await apiFetch(`${API}/api/board/admin/posts/${id}/toggle-active`, {
       method: 'PATCH',
       credentials: 'include',
     })
@@ -95,7 +96,7 @@ export default function BugBoardPage() {
 
   const handleStatusChange = async (id: number, status: BugStatus) => {
     try {
-      const res = await fetch(`${API}/api/board/posts/${id}/status`, {
+      const res = await apiFetch(`${API}/api/board/posts/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

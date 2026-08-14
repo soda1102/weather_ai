@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import styles from './page.module.css'
 import { useNotification } from '@/contexts/NotificationContext'
 import { useModalKeyboard } from '@/hooks/useModalKeyboard'
+import { apiFetch } from '@/lib/demoFetch'
 
 const sideMenus = [
   { label: '대시보드',  href: '/admin',                icon: '📊' },
@@ -362,7 +363,7 @@ function NotificationsContent() {
     setModalOpen(true)
     setDetail(null)
     setDetailLoading(true)
-    fetch(`${API}/api/admin/notifications/${openId}`, {
+    apiFetch(`${API}/api/admin/notifications/${openId}`, {
       credentials: 'include',
     })
       .then(r => r.json())
@@ -383,7 +384,7 @@ function NotificationsContent() {
     if (f.status && f.status !== 'UNRESOLVED') q.set('status', f.status)
     if (f.is_confirmed) q.set('is_confirmed', f.is_confirmed)
     try {
-      const res  = await fetch(`${API}/api/admin/notifications?${q}`, {
+      const res  = await apiFetch(`${API}/api/admin/notifications?${q}`, {
         credentials: 'include',
       })
       const json = await res.json()
@@ -442,7 +443,7 @@ function NotificationsContent() {
     setDetail(null)
     setDetailLoading(true)
     try {
-      const res  = await fetch(`${API}/api/admin/notifications/${n.id}`, {
+      const res  = await apiFetch(`${API}/api/admin/notifications/${n.id}`, {
         credentials: 'include',
       })
       const json = await res.json()
@@ -458,7 +459,7 @@ function NotificationsContent() {
   }
 
   const handleUnread = async (id: number) => {
-    await fetch(`${API}/api/admin/notifications/${id}/unread`, {
+    await apiFetch(`${API}/api/admin/notifications/${id}/unread`, {
       method: 'PATCH',
       credentials: 'include',
     })
@@ -467,7 +468,7 @@ function NotificationsContent() {
   }
 
   const handleConfirm = async (id: number) => {
-    await fetch(`${API}/api/admin/notifications/${id}/confirm`, {
+    await apiFetch(`${API}/api/admin/notifications/${id}/confirm`, {
       method: 'PATCH',
       credentials: 'include',
     })
@@ -476,7 +477,7 @@ function NotificationsContent() {
   }
 
   const handleUnconfirm = async (id: number) => {
-    await fetch(`${API}/api/admin/notifications/${id}/unconfirm`, {
+    await apiFetch(`${API}/api/admin/notifications/${id}/unconfirm`, {
       method: 'PATCH',
       credentials: 'include',
     })

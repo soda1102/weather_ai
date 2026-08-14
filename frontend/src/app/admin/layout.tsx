@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DEMO_MODE } from "@/lib/demoMode";
 
 type User = { role: string } | null;
 
@@ -13,6 +14,11 @@ export default function AdminLayout({
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
+    if (DEMO_MODE) {
+      setChecked(true);
+      return;
+    }
+
     let user: User = null;
     try {
       const saved = localStorage.getItem("user");

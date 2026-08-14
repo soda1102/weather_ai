@@ -8,6 +8,9 @@ import styles from './page.module.css'
 import KakaoMap, { type RegionData } from '@/components/map/KakaoMap'
 import { useNotification } from '@/contexts/NotificationContext'
 import { useModalKeyboard } from '@/hooks/useModalKeyboard'
+import { DEMO_MODE } from '@/lib/demoMode'
+import { apiFetch } from '@/lib/demoFetch'
+import DemoVideoPlaceholder from '@/components/admin/DemoVideoPlaceholder'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -388,7 +391,7 @@ export default function MonitorPage() {
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch(`${API_URL}/api/detections?per_page=200`, {
+        const res = await apiFetch(`${API_URL}/api/detections?per_page=200`, {
           credentials: 'include',
         })
         const json = await res.json()
@@ -422,7 +425,7 @@ export default function MonitorPage() {
   }, [])
 
   useEffect(() => {
-    fetch(`${API_URL}/api/cctv`)
+    apiFetch(`${API_URL}/api/cctv`)
       .then(r => r.json())
       .then(data => setCctvList(data?.response?.data ?? []))
       .catch(() => {})
@@ -527,11 +530,15 @@ export default function MonitorPage() {
               <div className={styles.cctvPanel}>
                 <div className={styles.cctvPlayerBox}>
                   {leftCctvIdx !== null && leftCctvs[leftCctvIdx] ? (
-                    <HlsPlayer
-                      key={leftCctvs[leftCctvIdx].cctvurl}
-                      src={`${API_URL}/api/cctv/stream?url=${encodeURIComponent(leftCctvs[leftCctvIdx].cctvurl)}`}
-                      className={styles.cctvStream}
-                    />
+                    DEMO_MODE ? (
+                      <DemoVideoPlaceholder name={leftCctvs[leftCctvIdx].cctvname} />
+                    ) : (
+                      <HlsPlayer
+                        key={leftCctvs[leftCctvIdx].cctvurl}
+                        src={`${API_URL}/api/cctv/stream?url=${encodeURIComponent(leftCctvs[leftCctvIdx].cctvurl)}`}
+                        className={styles.cctvStream}
+                      />
+                    )
                   ) : (
                     <div className={styles.cctvEmpty}>
                       <span>📷</span>

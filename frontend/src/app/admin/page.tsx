@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { usePathname } from 'next/navigation'
 import styles from './page.module.css'
 import { useNotification } from '@/contexts/NotificationContext'
+import { apiFetch } from '@/lib/demoFetch'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? ''
 
@@ -100,12 +101,12 @@ export default function ControlPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/admin/dashboard/summary`, { credentials: 'include' }).then(r => r.json()),
-      fetch(`${API}/api/admin/members?per_page=1`, { credentials: 'include' }).then(r => r.json()),
-      fetch(`${API}/api/admin/dashboard/weekly`,   { credentials: 'include' }).then(r => r.json()),
-      fetch(`${API}/api/admin/notifications?per_page=1`, { credentials: 'include' }).then(r => r.json()),
-      fetch(`${API}/api/admin/notifications?per_page=1&status=READ`, { credentials: 'include' }).then(r => r.json()),
-      fetch(`${API}/api/admin/notifications?per_page=200`, { credentials: 'include' }).then(r => r.json()),
+      apiFetch(`${API}/api/admin/dashboard/summary`, { credentials: 'include' }).then(r => r.json()),
+      apiFetch(`${API}/api/admin/members?per_page=1`, { credentials: 'include' }).then(r => r.json()),
+      apiFetch(`${API}/api/admin/dashboard/weekly`,   { credentials: 'include' }).then(r => r.json()),
+      apiFetch(`${API}/api/admin/notifications?per_page=1`, { credentials: 'include' }).then(r => r.json()),
+      apiFetch(`${API}/api/admin/notifications?per_page=1&status=READ`, { credentials: 'include' }).then(r => r.json()),
+      apiFetch(`${API}/api/admin/notifications?per_page=200`, { credentials: 'include' }).then(r => r.json()),
     ]).then(([dash, members, weekly, allNotifs, readNotifs, recentNotifs]) => {
       if (dash.success)    setSummary(dash.data)
       if (members.success) setMemberCount(members.data?.pagination?.total ?? null)

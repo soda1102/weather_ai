@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import styles from './page.module.css'
 import { useNotification } from '@/contexts/NotificationContext'
+import { DEMO_MODE } from '@/lib/demoMode'
+import { apiFetch } from '@/lib/demoFetch'
+import DemoVideoPlaceholder from '@/components/admin/DemoVideoPlaceholder'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -355,13 +358,14 @@ export default function CctvPage() {
 
   useEffect(() => {
     const load = () => {
-      fetch(`${API_URL}/api/cctv`)
+      apiFetch(`${API_URL}/api/cctv`)
         .then(r => r.json())
         .then(data => setCctvList(data?.response?.data ?? []))
         .catch(() => {})
         .finally(() => setLoading(false))
     }
     load()
+    if (DEMO_MODE) return // 데모 데이터는 고정값이라 재발급 폴링이 필요 없다
     const timer = setInterval(load, 50000) // 50초마다 새 URL 발급
     return () => clearInterval(timer)
   }, [])
@@ -471,11 +475,15 @@ export default function CctvPage() {
               <div className={styles.videoBox}>
                 {selectedIdxs[0] !== null && cctvList[selectedIdxs[0]!] ? (
                   <>
-                    <HlsPlayer
-                      key={cctvList[selectedIdxs[0]!].cctvurl}
-                      src={streamUrl(cctvList[selectedIdxs[0]!])}
-                      className={styles.videoStream}
-                    />
+                    {DEMO_MODE ? (
+                      <DemoVideoPlaceholder name={cctvList[selectedIdxs[0]!].cctvname} />
+                    ) : (
+                      <HlsPlayer
+                        key={cctvList[selectedIdxs[0]!].cctvurl}
+                        src={streamUrl(cctvList[selectedIdxs[0]!])}
+                        className={styles.videoStream}
+                      />
+                    )}
                     <div className={styles.videoLabel}>{cctvList[selectedIdxs[0]!].cctvname}</div>
                   </>
                 ) : (
@@ -498,12 +506,16 @@ export default function CctvPage() {
                     >
                      {cam ? (
                         <>
-                          <HlsPlayer
-                            key={`slot-${slot}-${idx}`}
-                            src={streamUrl(cam)}
-                            className={styles.videoCellStream}
-                            onStreamError={() => replaceFailedCctv(slot, selectedIdxs[slot]!)}
-                          />
+                          {DEMO_MODE ? (
+                            <DemoVideoPlaceholder name={cam.cctvname} />
+                          ) : (
+                            <HlsPlayer
+                              key={`slot-${slot}-${idx}`}
+                              src={streamUrl(cam)}
+                              className={styles.videoCellStream}
+                              onStreamError={() => replaceFailedCctv(slot, selectedIdxs[slot]!)}
+                            />
+                          )}
                           <div className={styles.videoCellLabel}>{cam.cctvname}</div>
                         </>
                       ) : (

@@ -8,6 +8,7 @@ import {
   useRef,
   ReactNode,
 } from "react";
+import { apiFetch } from "@/lib/demoFetch";
 
 export type Notification = {
   id: number;
@@ -143,7 +144,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           : n,
       ),
     );
-    fetch(`${API}/api/admin/notifications/${id}/read`, {
+    apiFetch(`${API}/api/admin/notifications/${id}/read`, {
       method: "PATCH",
       credentials: 'include',
     });
